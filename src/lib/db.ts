@@ -4,7 +4,7 @@
  * Balances and stock are derived from entries, so undo is just "mark deleted".
  */
 import { openDB, type IDBPDatabase } from "idb";
-import type { Customer, Entry, Item, Settings } from "./types";
+import type { Customer, Entry, Item, Settings, ShopEvent } from "./types";
 import { DEFAULT_SETTINGS, SEED_CUSTOMERS, SEED_ENTRIES, SEED_ITEMS } from "./seed";
 
 export interface ShopData {
@@ -12,6 +12,7 @@ export interface ShopData {
   customers: Customer[];
   items: Item[];
   entries: Entry[];
+  events: ShopEvent[];
 }
 
 const DB_NAME = "kirana-voice-khata";
@@ -19,6 +20,8 @@ let dbPromise: Promise<IDBPDatabase> | null = null;
 
 function db() {
   if (!dbPromise) {
+    // Keep version 1: a version bump waits until every open tab of the old app closes,
+    // which would leave an updated tab stuck on the loading screen.
     dbPromise = openDB(DB_NAME, 1, {
       upgrade(d) {
         d.createObjectStore("settings", { keyPath: "id" });
@@ -26,6 +29,11 @@ function db() {
         d.createObjectStore("items", { keyPath: "id" });
         const e = d.createObjectStore("entries", { keyPath: "id" });
         e.createIndex("ts", "ts");
+      },
+      // If a future version needs to upgrade, let it: close this connection.
+      blocking() {
+        void dbPromise?.then((x) => x.close());
+        dbPromise = null;
       },
     });
   }
@@ -37,6 +45,7 @@ let data: ShopData = {
   customers: [],
   items: [],
   entries: [],
+  events: [],
 };
 const listeners = new Set<() => void>();
 let version = 0;
@@ -71,17 +80,18 @@ export async function loadAll(): Promise<ShopData> {
   try {
     const d = await db();
     await seedIfEmpty(d);
-    const [settings, customers, items, entries] = await Promise.all([
+    const [settings, customers, items, entries, eventLog] = await Promise.all([
       d.get("settings", "settings"),
       d.getAll("customers"),
       d.getAll("items"),
       d.getAllFromIndex("entries", "ts"),
+      d.get("settings", EVENTS_KEY) as Promise<{ id: string; list: ShopEvent[] } | undefined>,
     ]);
-    data = { settings: { ...DEFAULT_SETTINGS, ...(settings ?? {}) }, customers, items, entries };
+    data = { settings: { ...DEFAULT_SETTINGS, ...(settings ?? {}) }, customers, items, entries, events: eventLog?.list ?? [] };
   } catch (err) {
     // Private mode / blocked storage: run in memory so the demo still works.
     console.warn("IndexedDB unavailable, using memory only", err);
-    data = { settings: DEFAULT_SETTINGS, customers: [...SEED_CUSTOMERS], items: [...SEED_ITEMS], entries: [...SEED_ENTRIES] };
+    data = { settings: DEFAULT_SETTINGS, customers: [...SEED_CUSTOMERS], items: [...SEED_ITEMS], entries: [...SEED_ENTRIES], events: [] };
   }
   emit();
   return data;
@@ -102,6 +112,16 @@ export async function addEntry(e: Entry) {
   data.entries = [...data.entries, e];
   emit();
   await put("entries", e);
+}
+
+/** Impact events (reminders sent) live as one small record in the settings store. */
+const EVENTS_KEY = "events";
+
+export async function logEvent(e: Omit<ShopEvent, "id" | "ts">) {
+  const ev: ShopEvent = { id: uid("ev"), ts: Date.now(), ...e };
+  data.events = [...data.events, ev];
+  emit();
+  await put("settings", { id: EVENTS_KEY, list: data.events });
 }
 
 export async function markDeleted(id: string) {
@@ -144,8 +164,9 @@ export async function saveSettings(s: Settings) {
 export async function resetAll() {
   try {
     const d = await db();
-    const tx = d.transaction(["settings", "customers", "items", "entries"], "readwrite");
-    await Promise.all(["settings", "customers", "items", "entries"].map((n) => tx.objectStore(n).clear()));
+    const stores = ["settings", "customers", "items", "entries"];
+    const tx = d.transaction(stores, "readwrite");
+    await Promise.all(stores.map((n) => tx.objectStore(n).clear()));
     await tx.done;
   } catch {
     /* ignore */

@@ -29,6 +29,7 @@ const ParseSchema = z.object({
   party_candidates: z.array(z.string()),
   missing: z.enum(["amount", "party", "item", "qty", "none"]),
   settle: z.boolean(),
+  bill_total: z.number().nullable(),
 });
 
 const SYSTEM = `You turn one spoken sentence from an Indian kirana (grocery) shopkeeper into JSON for their credit (udhaar) and stock book.
@@ -39,6 +40,7 @@ Intents:
 - add_credit: customer takes goods/money on credit ("Ramesh ko 200 udhaar", "Suresh ki rendu vandalu baki", "Lakshmi ko 2 kilo cheeni udhaar").
 - record_payment: customer pays back ("Ramesh ne 100 diye", "Suresh 500 ichadu", "Lakshmi ne 200 baaki diye", "Lakshmi 200 baki kattindi"). A dues word (baaki/baki/udhaar/appu) next to a payment verb (diye/de diya/ichindi/kattindi/paid) is a payment, not credit.
   If the customer cleared their whole balance without an amount being said ("Lakshmi ne poora baaki de diya", "Lakshmi paid her dues", "Suresh cleared his account", "లక్ష్మి బాకీ కట్టేసింది", "Suresh motham baki teerchadu"), set settle true and amount null; the app fills in the balance. Otherwise settle is false.
+- add_credit with part payment: a customer buys for one amount, pays part now and owes the rest ("Ramesh 200 kurkure aur 100 udhaar" = bill 200, 100 credit; "Lakshmi 500 ka saaman, 300 diye" = bill 500, 200 credit; "Suresh 200 diye 100 baaki" = bill 300, 100 credit). Set intent add_credit, amount = the credit part, bill_total = the whole bill. In every other case bill_total is null. Numbers here are rupees, not quantities; leave items empty.
 - check_balance: ask what a customer owes ("Ramesh ka kitna baaki hai").
 - cash_sale: goods sold for cash ("10 kg rice sold", "2 maggi becha", "5 kilo biyyam ammanu").
 - restock: stock arrived ("50 kilo atta aaya", "oil 5 litre vachindi").
@@ -98,6 +100,7 @@ export async function llmParse(transcript: string, vocab: Vocabulary, ctx: Parse
       party_candidates: p.party_candidates,
       missing: p.missing === "none" || (p.settle && p.intent === "record_payment") ? null : p.missing,
       settle: p.settle && p.intent === "record_payment" && p.amount === null,
+      bill_total: p.intent === "add_credit" && p.bill_total && p.amount && p.bill_total > p.amount ? p.bill_total : null,
       spoken_party: p.party,
       spoken_items: p.items.map((i) => i.name),
       clarification_question: null,

@@ -125,8 +125,8 @@ export default function App() {
       <header className="sticky top-0 z-20 bg-green-900 text-white shadow">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-2">
           <div className="min-w-0 flex-1">
-            <div className="truncate text-xl font-extrabold">{shop.settings.shopName}</div>
-            <div className="text-sm font-semibold text-green-100" data-testid="hold-space">
+            <div className="text-lg leading-tight font-extrabold break-words sm:text-xl">{shop.settings.shopName}</div>
+            <div className="kbd-hint text-sm font-semibold text-green-100" data-testid="hold-space">
               ⌨ Hold Space to talk <span className="opacity-80">· {t("holdHint", lang)}</span>
             </div>
           </div>

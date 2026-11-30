@@ -37,7 +37,27 @@ export interface ParseResult {
   missing?: "amount" | "party" | "item" | "qty" | null;
   /** record_payment with no amount: the customer cleared their whole balance ("Lakshmi ne baaki de diya"). */
   settle?: boolean;
+  /** add_credit that is only part of a bill: "200 ka saaman, 100 udhaar" -> bill_total 200, amount 100 (100 paid now). */
+  bill_total?: number | null;
   source?: "mock" | "llm";
+}
+
+export interface EntryMeta {
+  input: "voice" | "typed" | "demo";
+  /** Mic start (or typed submit) -> saved, in ms. */
+  ms: number | null;
+  /** Spoken corrections used ("nahi, 250"). */
+  corrections: number;
+}
+
+/** Things that are not ledger entries but matter for impact, e.g. WhatsApp reminders sent. */
+export interface ShopEvent {
+  id: string;
+  ts: number;
+  type: "reminder_sent";
+  customerId: string | null;
+  amount: number;
+  source: "voice" | "typed" | "demo" | "button";
 }
 
 export interface Customer {
@@ -74,6 +94,10 @@ export interface Entry {
   note?: string;
   transcript?: string;
   deleted?: boolean;
+  /** How the entry was made, for impact metrics (absent on seed / older entries). */
+  meta?: EntryMeta;
+  /** Entries saved together from one sentence (cash part + credit part of a bill); undone together. */
+  group?: string;
 }
 
 export interface Settings {

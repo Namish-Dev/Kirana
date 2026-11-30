@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadAll, store } from "./db";
 import { engine } from "./engine";
-import { balanceOf } from "./ledger";
+import { balanceOf, dayTotals } from "./ledger";
 
 // onHeard is the single entry point for both speech and typed text.
 type Heard = (purpose: string, text: string, conf: number, reason: string) => Promise<void>;
@@ -81,6 +81,41 @@ describe("voice flow", () => {
     expect(engine.state.message?.show).toBe("2 people owe you, total 1,650. Highest: Suresh 1,200, Ramesh Naidu 450.");
     await heard("ఎంత మంది బాకీ ఉన్నారు", 0.4);
     expect(engine.state.message?.show).toBe("2 mandi baki unnaru, motham 1,650. Ekkuva: Suresh 1,200, Ramesh Naidu 450.");
+  });
+
+  it("'200 kurkure and 100 udhar': asks the name, saves 100 cash + 100 credit, undo removes both", async () => {
+    const live = () => store.get().entries.filter((e) => !e.deleted).length;
+    const before = dayTotals(store.get().entries);
+    const lk = lakshmi().id;
+    const bal0 = bal(lk);
+    const n0 = live();
+
+    await heard("200 kurkure and 100 udhar", 0.45);
+    expect(engine.state.phase).toBe("ask");
+    await (engine as unknown as { onFill: (t: string) => Promise<void> }).onFill("Lakshmi");
+    expect(engine.state.phase).toBe("confirm");
+    expect(engine.state.message?.show).toBe("Lakshmi: 200 ka saaman, 100 diye, 100 udhaar. Sahi hai?");
+    await engine.confirmYes();
+    expect(engine.state.message?.show).toBe("100 nakad, 100 udhaar likha. Lakshmi ka total baaki " + (bal0 + 100) + ".");
+    expect(bal(lk)).toBe(bal0 + 100);
+    expect(live()).toBe(n0 + 2);
+    const after = dayTotals(store.get().entries);
+    expect(after.sales - before.sales).toBe(200);
+    expect(after.collection - before.collection).toBe(100);
+    expect(after.newCredit - before.newCredit).toBe(100);
+
+    await heard("undo", 0.9);
+    expect(engine.state.message?.show).toContain(" + "); // both parts listed
+    await engine.confirmYes();
+    expect(bal(lk)).toBe(bal0);
+    expect(live()).toBe(n0);
+  });
+
+  it("correcting the credit part of a bill: 'nahi, 150'", async () => {
+    await heard("Lakshmi 200 ka saaman 100 udhaar", 0.9);
+    await (engine as unknown as { onAnswer: (t: string) => Promise<void> }).onAnswer("nahi, 150");
+    expect(engine.state.message?.show).toBe("Lakshmi: 200 ka saaman, 50 diye, 150 udhaar. Sahi hai?");
+    engine.cancel();
   });
 });
 

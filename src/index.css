@@ -39,3 +39,8 @@ button {
     animation: none;
   }
 }
+
+/* The Space / Ctrl+M shortcut needs a physical keyboard: hide the hint on touch phones. */
+@media (hover: none) and (pointer: coarse) {
+  .kbd-hint { display: none; }
+}

@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import { balances, dayTotals, gstCsv, gstRows, stockOf } from "../lib/ledger";
 import { formatINR } from "../lib/text";
 import { summaryReply } from "../lib/actions";
+import { impactStats } from "../lib/metrics";
 import { speak } from "../lib/speech/tts";
 import { DownloadIcon, SpeakerIcon } from "../components/Icons";
 
@@ -17,6 +18,8 @@ export function Reports() {
   const rows = useMemo(() => gstRows(shop.entries, shop.items, y, m - 1), [shop.entries, shop.items, y, m]);
   const bal = balances(shop.customers, shop.entries);
   const top = shop.customers.map((c) => ({ c, b: bal.get(c.id) ?? 0 })).filter((x) => x.b > 0).sort((a, b) => b.b - a.b).slice(0, 3);
+  const impact = useMemo(() => impactStats(shop.entries, shop.events), [shop.entries, shop.events]);
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
   const low = shop.items.filter((i) => stockOf(i, shop.entries) <= i.reorderLevel);
   const sum = (k: "taxableValue" | "cgst" | "sgst" | "total") => rows.reduce((s, r) => s + r[k], 0);
 
@@ -73,6 +76,24 @@ export function Reports() {
             <span className="font-bold text-red-700">{t("lowStockItems", lang)}:</span> {low.map((i) => i.labels[lang]).join(", ")}
           </div>
         )}
+      </section>
+
+      <section className="rounded-2xl border-2 border-gray-200 bg-white p-4" data-testid="impact">
+        <h2 className="text-2xl font-bold">{t("impact", lang)}</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-3 text-lg">
+          {[
+            [t("byVoice", lang), impact.entries ? `${pct(impact.voiceShare)} (${impact.voice}/${impact.entries})` : "–"],
+            [t("timeToSave", lang), impact.medianSeconds !== null ? `${impact.medianSeconds} s` : "–"],
+            [t("corrected", lang), impact.entries ? pct(impact.correctedShare) : "–"],
+            [t("remindersSent", lang), String(impact.remindersSent)],
+            [t("collectedAfter", lang), `₹${formatINR(impact.collectedAfterReminders)}`],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-xl bg-gray-50 p-3">
+              <dt className="text-base text-gray-600">{k}</dt>
+              <dd className="text-2xl font-extrabold">{v}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="rounded-2xl border-2 border-gray-200 bg-white p-4">

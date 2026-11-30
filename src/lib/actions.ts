@@ -2,7 +2,7 @@
  * Turning a parse into a draft entry, saving it, and computing the reply.
  * Pure-ish helpers used by the voice engine; all writes go through db.ts.
  */
-import type { Customer, Entry, Intent, Item, Lang, ParseResult } from "./types";
+import type { Customer, Entry, EntryMeta, Intent, Item, Lang, ParseResult } from "./types";
 import { addEntry, markDeleted, store, uid, upsertCustomer, upsertItem } from "./db";
 import { balanceOf, balances, customerAverage, dayTotals, nextInvoiceNo, stockOf } from "./ledger";
 import { qtyText, reply, type Reply } from "./replies";
@@ -34,6 +34,15 @@ export interface Draft {
   missing: ParseResult["missing"];
   /** Payment of the customer's full balance; the amount comes from the ledger. */
   settle?: boolean;
+  /** Whole bill when only part of it is on credit; the rest (billTotal - amount) was paid now. */
+  billTotal?: number | null;
+}
+
+/** Cash paid now for a part-credit bill, or 0 when the whole amount is credit. */
+export function billPaid(d: Pick<Draft, "intent" | "billTotal" | "amount">): number {
+  if (d.intent !== "add_credit" || !d.billTotal || !d.amount) return 0;
+  const paid = Math.round((d.billTotal - d.amount) * 100) / 100;
+  return paid > 0 ? paid : 0;
 }
 
 const data = () => store.get();
@@ -78,6 +87,7 @@ export function buildDraft(p: ParseResult, transcript: string): Draft {
     riskyConfirmed: false,
     missing: p.missing ?? null,
     settle: p.intent === "record_payment" && !!p.settle && p.amount === null,
+    billTotal: p.intent === "add_credit" ? p.bill_total ?? null : null,
   };
   recomputeAmount(d);
   return d;
@@ -163,6 +173,7 @@ export function confirmPrompt(d: Draft): Reply {
   const name = d.customerName ?? "";
   switch (d.intent) {
     case "add_credit":
+      if (billPaid(d) > 0) return reply("confirm_bill", d.lang, { name, total: formatINR(d.billTotal!), paid: formatINR(billPaid(d)), amt });
       return d.items.length ? reply("confirm_add_credit_items", d.lang, { name, amt, items: itemsText(d.items, d.lang) }) : reply("confirm_add_credit", d.lang, { name, amt });
     case "record_payment":
       return reply(d.settle ? "confirm_settle" : "confirm_record_payment", d.lang, { name, amt });
@@ -172,7 +183,9 @@ export function confirmPrompt(d: Draft): Reply {
       return reply("confirm_restock", d.lang, { items: itemsText(d.items, d.lang) });
     case "undo": {
       const e = d.undoEntryId ? data().entries.find((x) => x.id === d.undoEntryId) : null;
-      return reply("confirm_undo", d.lang, { desc: e ? describeEntry(e, d.lang) : "" });
+      const group = e?.group ? data().entries.filter((x) => x.group === e.group && !x.deleted) : e ? [e] : [];
+      const parts = group.map((x) => describeEntry(x, d.lang));
+      return reply("confirm_undo", d.lang, { desc: { show: parts.map((p) => p.show).join(" + "), say: parts.map((p) => p.say).join(" + ") } });
     }
     case "send_reminder":
       return reply("confirm_send_reminder", d.lang, { name, amt });
@@ -211,10 +224,14 @@ export async function learnItemAlias(itemId: string, spoken: string | undefined)
 }
 
 /** Persist a confirmed draft and return the spoken result. */
-export async function saveDraft(d: Draft): Promise<Reply> {
+export async function saveDraft(d: Draft, meta?: EntryMeta): Promise<Reply> {
   const lang = d.lang;
   if (d.intent === "undo") {
-    if (d.undoEntryId) await markDeleted(d.undoEntryId);
+    if (d.undoEntryId) {
+      const e = data().entries.find((x) => x.id === d.undoEntryId);
+      const ids = e?.group ? data().entries.filter((x) => x.group === e.group).map((x) => x.id) : [d.undoEntryId];
+      for (const id of ids) await markDeleted(id);
+    }
     return reply("done_undo", lang);
   }
   let customerId = d.customerId;
@@ -223,7 +240,17 @@ export async function saveDraft(d: Draft): Promise<Reply> {
     await upsertCustomer(c);
     customerId = c.id;
   }
-  const ts = Date.now();
+  let ts = Date.now();
+  // Part-credit bill: the paid part is a cash sale, the rest is udhaar; saved (and undone) together.
+  const paidNow = billPaid(d);
+  const group = paidNow > 0 ? uid("g") : undefined;
+  if (paidNow > 0) {
+    await addEntry({
+      id: uid("e"), ts, type: "cash_sale", customerId: customerId ?? null, items: [], amount: paidNow, invoiceNo: null,
+      note: `Bill ${formatINR(d.billTotal!)}: paid now`, transcript: d.transcript, group, meta,
+    });
+    ts += 1;
+  }
   const lineItems = d.items.filter((i) => i.itemId).map((i) => ({ itemId: i.itemId!, qty: i.qty, unit: i.unit, price: i.price }));
   const sale = d.intent === "cash_sale" || (d.intent === "add_credit" && lineItems.length > 0);
   const entry: Entry = {
@@ -234,14 +261,17 @@ export async function saveDraft(d: Draft): Promise<Reply> {
     items: lineItems,
     amount: d.intent === "restock" ? 0 : d.amount ?? 0,
     invoiceNo: sale ? nextInvoiceNo(data().entries, ts) : null,
-    note: d.settle ? "Paid in full" : undefined,
+    note: d.settle ? "Paid in full" : paidNow > 0 ? `Bill ${formatINR(d.billTotal!)}: on credit` : undefined,
     transcript: d.transcript,
+    group,
+    meta,
   };
   await addEntry(entry);
   const name = d.customerName ?? "";
   const amt = formatINR(entry.amount);
   switch (d.intent) {
     case "add_credit":
+      if (paidNow > 0) return reply("done_bill", lang, { name, total: formatINR(d.billTotal!), paid: formatINR(paidNow), amt, bal: formatINR(balanceOf(customerId!, data().entries)) });
       return reply("done_add_credit", lang, { name, amt, bal: formatINR(balanceOf(customerId!, data().entries)) });
     case "record_payment": {
       const bal = balanceOf(customerId!, data().entries);
@@ -290,7 +320,8 @@ export function duesListReply(lang: Lang): Reply {
   const xs = duesList();
   if (!xs.length) return reply("dues_list_none", lang);
   const total = xs.reduce((s, x) => s + x.bal, 0);
-  const top = xs.slice(0, 3).map((x) => `${x.name} ${formatINR(x.bal)}`).join(", ");
+  // Top two keeps the spoken reply under 15 words in every language.
+  const top = xs.slice(0, 2).map((x) => `${x.name} ${formatINR(x.bal)}`).join(", ");
   if (xs.length === 1) return reply("dues_list_one", lang, { top });
   return reply("dues_list", lang, { n: xs.length, t: formatINR(total), top });
 }

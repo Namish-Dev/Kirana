@@ -261,3 +261,28 @@ describe("who still owes money", () => {
     expect(mockParse(s, vocab)).toMatchObject({ intent: "check_balance", party: "Ramesh Naidu" });
   });
 });
+
+describe("bill paid partly now, rest on credit", () => {
+  it.each([
+    ["Ramesh Kumar 200 kurkure and 100 udhar", 200, 100],
+    ["Ramesh Kumar ne 200 ka kurkure liya 100 udhaar", 200, 100],
+    ["Suresh 200 rupaye ka saaman 100 udhaar", 200, 100],
+    ["Lakshmi 500 ka saman, 300 diye", 500, 200],
+    ["Suresh 200 diye 100 baaki", 300, 100],
+    ["Suresh 200 ka saman liya 100 diye 100 baaki", 200, 100],
+    ["సురేష్ 300 సామాను 100 బాకీ", 300, 100],
+    ["Lakshmi bought for 400 and 150 credit", 400, 150],
+  ])("%s -> bill %i, credit %i", (s, total, credit) => {
+    const r = mockParse(s, vocab);
+    expect(r).toMatchObject({ intent: "add_credit", amount: credit, bill_total: total, items: [] });
+  });
+  it("no name: still splits, then asks whose", () => {
+    const r = mockParse("200 kurkure and 100 udhar", vocab);
+    expect(r).toMatchObject({ intent: "add_credit", amount: 100, bill_total: 200, missing: "party" });
+  });
+  it("single amounts are unchanged", () => {
+    expect(mockParse("Lakshmi ki 200 baaki", vocab).bill_total).toBeNull();
+    expect(mockParse("Lakshmi ne 200 baaki diye", vocab)).toMatchObject({ intent: "record_payment", amount: 200 });
+    expect(mockParse("Lakshmi ko 2 kilo cheeni udhaar", vocab).items).toEqual([{ name: "sugar", qty: 2, unit: "kg" }]);
+  });
+});

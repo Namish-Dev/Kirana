@@ -7,7 +7,21 @@ A voice-first, mobile-first web app (installable PWA) for a kirana shopkeeper to
 - **One huge mic** on Home. Tap to talk, or **hold Space / Ctrl+M on any screen**.
 - **Nothing is saved without a yes** (voice "haan / avunu / yes / sahi" or the big buttons). Corrections by voice: "nahi, 250".
 - Customers never use the app; they get a **WhatsApp reminder** (wa.me link) with the shop's **UPI link**. The accountant gets a **month-end GST CSV**.
-- Everything is stored in **IndexedDB** on the phone and works **offline** (app shell cached by a service worker).
+- Everything is stored in **IndexedDB** on the phone and works **offline**, from the first visit (the service worker caches the app and its bundles at install).
+- **Impact is measured, not claimed:** Reports shows the share of entries made by voice, median time to save, how often a correction was needed, reminders sent, and money collected within 7 days of a reminder.
+
+## 30-second judge quickstart
+
+**Live app:** `<add deployed link here>` (open in Chrome; allow the microphone)
+
+1. Press **Run demo** on Home. It resets to the demo shop and plays four sentences, each with its confirmation card and spoken reply:
+   - "Ramesh Kumar ko 200 udhaar" → *Total baaki 300*
+   - "10 kg rice sold" → *40 kg left in stock*
+   - "Ramesh ko reminder bhejo" → WhatsApp preview with a UPI pay link
+   - "Aaj ka hisaab" → *Aaj ki bikri 800. Collection 600. Naya udhaar 200.*
+2. Tap the mic (or hold **Space**) and say **"Lakshmi ki 200 baaki"**, then **"haan"**. Switch the chip under the mic to తెలుగు and try **"సురేష్ కి రెండు వందలు బాకీ"** → **"అవునండి"**.
+3. Try **"Ramesh 200 kurkure aur 100 udhaar"** (part paid, part credit), **"Lakshmi ne baaki de diya"** (pays off the balance) and **"kitne logon ka baaki hai"** (who owes).
+4. No mic? Type the same sentences in the box under the mic: they go through exactly the same path.
 
 ## Setup
 
@@ -48,9 +62,9 @@ The transcript plus the shop's vocabulary (customer names, items, aliases) and t
    4. "Aaj ka hisaab" → "Aaj ki bikri 800. Collection 600. Naya udhaar 200."
 3. If the mic fails, type any sentence in the box under the mic — it goes through exactly the same path as speech. Confirm with the Yes/No buttons or by typing "haan".
 
-Things to try: "Suresh ki rendu vandalu baki" (Telugu), "रमेश नायडू ने 100 दिए", "Ramesh ne 100 diye" (asks *Ramesh Kumar ya Ramesh Naidu?*), "Lakshmi ne baaki de diya" / "Lakshmi paid her dues" / "లక్ష్మి బాకీ కట్టేసింది" (pays off the whole balance), "Suresh ne paise diye" (asks how much; answer a number or "poora"), "kitne logon ka baaki hai" / "who owes me" / "ఎవరికి బాకీ ఉంది" (how many customers owe, the total, and the top three), "Lakshmi ko 8000 udhaar" (asks twice), "dal kitna bacha hai" (low stock → offers an order message), "2 kg besan becha" (unknown item → asks which; the answer is saved as an alias), "undo".
+Things to try: "Suresh ki rendu vandalu baki" (Telugu), "रमेश नायडू ने 100 दिए", "Ramesh ne 100 diye" (asks *Ramesh Kumar ya Ramesh Naidu?*), "Lakshmi ne baaki de diya" / "Lakshmi paid her dues" / "లక్ష్మి బాకీ కట్టేసింది" (pays off the whole balance), "Suresh ne paise diye" (asks how much; answer a number or "poora"), "kitne logon ka baaki hai" / "who owes me" / "ఎవరికి బాకీ ఉంది" (how many customers owe, the total, and the top two), "Ramesh 200 kurkure aur 100 udhaar" / "Lakshmi 500 ka saaman, 300 diye" (part paid now, rest on credit: saved as a cash sale plus udhaar, undone together), "Lakshmi ko 8000 udhaar" (asks twice), "dal kitna bacha hai" (low stock → offers an order message), "2 kg besan becha" (unknown item → asks which; the answer is saved as an alias), "undo".
 
-**Reset demo data** is at the bottom of Settings.
+**Run demo** starts from the demo shop every time (it asks first if you have entries of your own). **Reset demo data** is at the bottom of Settings.
 
 ## How it works
 
@@ -83,4 +97,5 @@ To test on a phone during development, `npm run dev` prints a LAN URL, but brows
 - On Android the live waveform is animated rather than measured, because Chrome on Android may refuse a second open of the mic while recognition is running; noise suppression then comes from the phone's recogniser.
 - Recogniser confidence is unreliable: some devices report 0, and Chrome's `te-IN` / `hi-IN` recognisers often report 0.3–0.5 for perfectly clear mixed-language speech. So confidence never blocks a sentence on its own: the app tries to understand it and shows the confirmation card (nothing is saved without a yes). Only when the sentence can't be understood *and* confidence is below 0.35 does it say it couldn't hear clearly.
 - "seru" is treated as 1 kg. Customers' WhatsApp numbers in the seed data are placeholders — add real ones in Settings, otherwise WhatsApp asks whom to send to.
+- **One command per sentence.** A bill that is partly paid and partly on credit works ("200 ka saaman, 100 udhaar"), but two separate commands in one breath ("Ramesh ko 200 udhaar aur Suresh ne 100 diye") are not split yet; say them one after the other. Planned for the Android app.
 - Data lives only on this device (IndexedDB). Clearing browser data erases it; there is no sync or backup yet.

@@ -311,6 +311,40 @@ export function mockParse(transcript: string, vocab: Vocabulary, ctx: ParseConte
     leftovers.push(n);
   }
 
+  // ---- bill split: "200 kurkure aur 100 udhaar", "500 ka saaman, 300 diye", "200 diye 100 baaki"
+  // One number is the bill, one is the credit part and/or the part paid now.
+  let billTotal: number | null = null;
+  let billCredit: number | null = null;
+  {
+    const money = numbers.filter((n) => !UNIT_WORDS[tokens[n.end] ?? ""] && !UNIT_WORDS[tokens[n.start - 1] ?? ""]);
+    const creditSpans = findPhrases(keys, KW_KEYS.credit);
+    const paySpans = findPhrases(keys, KW_KEYS.payment);
+    if (money.length >= 2 && money.length <= 3 && (creditSpans.length || paySpans.length)) {
+      // A keyword belongs to the number it follows, never across another number ("200 diye 100 baaki").
+      const nextStart = (n: NumberSpan) => numbers.find((m) => m.start >= n.end)?.start ?? tokens.length;
+      const after = (n: NumberSpan, spans: Span[]) => spans.some((s) => s.start >= n.end && s.start - n.end <= 2 && s.start < nextStart(n));
+      const before = (n: NumberSpan, spans: Span[]) => spans.some((s) => s.end === n.start);
+      const tag = (n: NumberSpan) =>
+        after(n, creditSpans) ? "credit" : after(n, paySpans) ? "paid" : before(n, creditSpans) ? "credit" : before(n, paySpans) ? "paid" : "total";
+      const tagged = money.map((n) => ({ v: n.value, t: tag(n) }));
+      const one = (t: string) => {
+        const xs = tagged.filter((x) => x.t === t);
+        return xs.length === 1 ? xs[0].v : xs.length ? NaN : null;
+      };
+      const total = one("total"), cr = one("credit"), paid = one("paid");
+      if (![total, cr, paid].some((x) => Number.isNaN(x))) {
+        let T: number | null = null, C: number | null = null;
+        if (total !== null && cr !== null) { T = total; C = cr; }
+        else if (total !== null && paid !== null) { T = total; C = total - paid; }
+        else if (paid !== null && cr !== null) { T = paid + cr; C = cr; }
+        if (T !== null && C !== null && C > 0 && C < T) {
+          billTotal = T;
+          billCredit = C;
+        }
+      }
+    }
+  }
+
   // ---- intent
   const hasParty = !!party.party || party.candidates.length > 0;
   const hasItems = parsedItems.length > 0;
@@ -338,6 +372,7 @@ export function mockParse(transcript: string, vocab: Vocabulary, ctx: ParseConte
   const duesList = !hasParty && !numbers.length && !hasItems && (listPhrase || (listWho && listDues));
 
   if (isUndo) intent = "undo";
+  else if (billTotal !== null) intent = "add_credit";
   else if (duesList) intent = "list_dues";
   else if (settle) intent = "record_payment";
   else if (has(keys, "reminder")) intent = "send_reminder";
@@ -373,6 +408,13 @@ export function mockParse(transcript: string, vocab: Vocabulary, ctx: ParseConte
       if (intent === "unknown" && credit && numbers.length) intent = "add_credit";
       if (intent === "unknown" && payment && numbers.length) intent = "record_payment";
     }
+  }
+
+  if (billTotal !== null) {
+    // The numbers were rupees, not quantities ("200 kurkure" = kurkure worth 200); items are just description.
+    amount = billCredit;
+    parsedItems.length = 0;
+    leftovers.length = 0;
   }
 
   // Remaining numbers: an amount for money intents, a quantity for stock intents.
@@ -440,5 +482,6 @@ export function mockParse(transcript: string, vocab: Vocabulary, ctx: ParseConte
     spoken_items: parsedItems.map((p) => p.spoken),
     missing,
     settle: intent === "record_payment" && settle,
+    bill_total: intent === "add_credit" ? billTotal : null,
   };
 }

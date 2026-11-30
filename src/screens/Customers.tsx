@@ -4,6 +4,7 @@ import { t } from "../i18n";
 import { balances } from "../lib/ledger";
 import { formatINR, similarity } from "../lib/text";
 import { reminderMessage, waLink } from "../lib/actions";
+import { logEvent } from "../lib/db";
 import { EntryRow } from "../components/EntryRow";
 import { SearchIcon, WhatsAppIcon } from "../components/Icons";
 
@@ -58,7 +59,7 @@ export function Customers() {
                 <div className="mx-3 mb-3 rounded-xl border-2 border-emerald-500 bg-[#e7ffdb] p-3">
                   <pre className="font-sans text-lg whitespace-pre-wrap break-words">{msg}</pre>
                   {!c.phone && <div className="text-base text-gray-700">{t("noPhone", lang)}</div>}
-                  <a href={c.phone ? waLink(c.phone, msg) : `https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xl font-bold text-white">
+                  <a href={c.phone ? waLink(c.phone, msg) : `https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={() => void logEvent({ type: "reminder_sent", customerId: c.id, amount: b, source: "button" })} className="mt-2 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xl font-bold text-white">
                     <WhatsAppIcon /> {t("openWhatsapp", lang)}
                   </a>
                 </div>

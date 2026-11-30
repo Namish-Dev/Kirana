@@ -19,6 +19,16 @@ export const REPLIES = {
     te: ["{name} ki {items} baki, {amt} rupayalu. Correct aa?", "{name} కి {items} బాకీ, {amt} రూపాయలు. కరెక్ట్ ఆ?"],
     en: ["{name}, {items} on credit, {amt} rupees. Correct?"],
   },
+  confirm_bill: {
+    hi: ["{name}: {total} ka saaman, {paid} diye, {amt} udhaar. Sahi hai?", "{name}: {total} का सामान, {paid} दिए, {amt} उधार. सही है?"],
+    te: ["{name}: {total} saamanu, {paid} ichharu, {amt} baki. Correct aa?", "{name}: {total} సామాను, {paid} ఇచ్చారు, {amt} బాకీ. కరెక్ట్ ఆ?"],
+    en: ["{name}: bill {total}, paid {paid}, {amt} on credit. Correct?"],
+  },
+  done_bill: {
+    hi: ["{paid} nakad, {amt} udhaar likha. {name} ka total baaki {bal}.", "{paid} नकद, {amt} उधार लिखा. {name} का टोटल बाकी {bal}."],
+    te: ["{paid} cash, {amt} baki raasanu. {name} motham baki {bal}.", "{paid} క్యాష్, {amt} బాకీ రాశాను. {name} మొత్తం బాకీ {bal}."],
+    en: ["Saved {paid} cash and {amt} credit. {name} now owes {bal}."],
+  },
   confirm_record_payment: {
     hi: ["{name} ne {amt} rupaye diye, sahi hai?", "{name} ने {amt} रुपये दिए, सही है?"],
     te: ["{name} {amt} rupayalu ichadu, correct aa?", "{name} {amt} రూపాయలు ఇచ్చాడు, కరెక్ట్ ఆ?"],

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { engine } from "../lib/engine";
+import { store } from "../lib/db";
 import { useEngine, useShop } from "../hooks";
 import { t } from "../i18n";
 import { dayTotals } from "../lib/ledger";
@@ -68,7 +69,13 @@ export function Home() {
       </form>
 
       <button
-        onClick={() => (s.demoRunning ? engine.stopDemo() : void engine.runDemo())}
+        onClick={() => {
+          if (s.demoRunning) return engine.stopDemo();
+          // The demo starts from the seed shop; never wipe real entries without asking.
+          const ownData = store.get().entries.some((e) => !e.id.startsWith("e-seed-") && e.meta?.input !== "demo");
+          if (ownData && !confirm(t("demoResetConfirm", lang))) return;
+          void engine.runDemo();
+        }}
         className={`flex items-center justify-center gap-2 rounded-2xl py-4 text-2xl font-extrabold ${s.demoRunning ? "bg-red-600 text-white" : "bg-indigo-700 text-white"}`}
         data-testid="run-demo"
       >

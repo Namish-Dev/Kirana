@@ -1,6 +1,11 @@
 /* Kirana Voice Khata service worker: offline app shell. Data lives in IndexedDB. */
-const CACHE = "kvk-v2";
-const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
+// The build (vite.config.ts, precacheAssets) replaces these two placeholders with the
+// build id and the list of hashed JS/CSS bundles, so the app works offline from the
+// first visit, not only after a second load.
+const BUILD = "__BUILD_ID__";
+const ASSETS = []; /* __PRECACHE_ASSETS__ */
+const CACHE = "kvk-" + BUILD;
+const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", ...ASSETS];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

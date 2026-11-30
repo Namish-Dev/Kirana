@@ -8,7 +8,7 @@
  * "Haan ya nahi?", then cancels.
  */
 import type { Lang, ParseContext } from "./types";
-import { saveSettings, store } from "./db";
+import { logEvent, resetAll, saveSettings, store } from "./db";
 import { buildVocabulary } from "./vocab";
 import { parseUtterance, mockParse } from "./parser";
 import { mentionsFullAmount } from "./parser/mockParser";
@@ -102,6 +102,18 @@ class VoiceEngine {
   private lastParty: string | null = null;
   private lastLang: Lang | null = null;
   private auto = false; // demo mode: auto-answer yes
+  /** Pause between demo sentences (ms); tests set it to 0. */
+  demoPauseMs: number | null = null;
+  private riskyAt = 0; // when the "big amount, sure?" question was raised
+  // Impact metrics for the command in progress.
+  private cmdStart = 0;
+  private cmdMode: "voice" | "typed" | "demo" = "voice";
+  private corrections = 0;
+  private beginCommand(mode: "voice" | "typed" | "demo") {
+    this.cmdStart = Date.now();
+    this.cmdMode = mode;
+    this.corrections = 0;
+  }
 
   subscribe(fn: () => void) {
     this.listeners.add(fn);
@@ -151,6 +163,7 @@ class VoiceEngine {
     cancelSpeech();
     if (purpose === "command") {
       this.flow++;
+      this.beginCommand("voice");
       this.set({ draft: null, reminder: null, order: null, transcript: "", message: null });
     }
     const pushToTalk = held || this.settings().pushToTalk;
@@ -238,6 +251,7 @@ class VoiceEngine {
     const purpose = this.defaultPurpose();
     if (purpose === "command") {
       this.flow++;
+      this.beginCommand("typed");
       this.set({ draft: null, reminder: null, order: null });
     }
     await this.onHeard(purpose, text.trim(), 1, "stopped");
@@ -399,20 +413,29 @@ class VoiceEngine {
       setTimeout(() => {
         if (id !== this.flow) return;
         if (purpose === "answer") void this.onAnswer("haan");
-      }, 600);
+      }, this.demoPauseMs ?? 600);
       return;
     }
     if (this.state.supported) void this.startListening(purpose);
   }
 
   // ------------------------------------------------------------ answers
+  /**
+   * A double tap on Yes must not also answer the "big amount, pakka?" question that the
+   * first tap raised. (Double saves are prevented by leaving the confirm phase before saving.)
+   */
+  private doubleTap(): boolean {
+    return this.state.phase === "risky" && Date.now() - this.riskyAt < 700;
+  }
   async confirmYes() {
+    if (this.doubleTap()) return;
     this.handle?.abort();
     this.handle = null;
     this.set({ listening: false });
     await this.onAnswer("haan");
   }
   async confirmNo() {
+    if (this.doubleTap()) return;
     this.handle?.abort();
     this.handle = null;
     this.set({ listening: false });
@@ -440,16 +463,22 @@ class VoiceEngine {
 
     if (answer === "yes") {
       // Order suggestion after low stock
+      // Leave the confirm phase before any await, so a second "yes" (double tap, or a
+      // command typed right after "haan") finds nothing to confirm.
       if (this.state.order && d.intent === "check_stock") {
         const url = this.state.order.url;
+        this.set({ phase: "thinking" });
         await this.sayKey("order_open", "success");
         if (!this.auto) window.open(url, "_blank");
         this.set({ phase: "done" });
         return;
       }
       if (d.intent === "send_reminder" && this.state.reminder) {
-        const url = this.state.reminder.url;
+        const rem = this.state.reminder;
+        const url = rem.url;
+        this.set({ phase: "thinking" });
         sounds.success();
+        void logEvent({ type: "reminder_sent", customerId: d.customerId, amount: rem.amount, source: this.cmdMode });
         await this.sayKey("whatsapp", "success");
         if (!this.auto) window.open(url, "_blank");
         this.set({ phase: "done" });
@@ -457,13 +486,15 @@ class VoiceEngine {
       }
       if (isRisky(d) && !d.riskyConfirmed) {
         const nd = { ...d, riskyConfirmed: true };
+        this.riskyAt = Date.now();
         this.set({ phase: "risky", draft: nd });
         this.answerStrikes = 0;
         if (await this.sayKey("risky", "question", { amt: d.amount?.toLocaleString("en-IN") ?? "" })) this.autoOrListen("answer");
         return;
       }
       this.flow++;
-      const result = await saveDraft(d);
+      this.set({ phase: "thinking" });
+      const result = await saveDraft(d, { input: this.cmdMode, ms: this.cmdStart ? Date.now() - this.cmdStart : null, corrections: this.corrections });
       sounds.success();
       this.set({ phase: "done" });
       await this.say(result, "success");
@@ -529,11 +560,14 @@ class VoiceEngine {
         else {
           nd.amount = v;
           nd.amountSpoken = true;
+          // "nahi, 150" on a part-credit bill corrects the credit part; a value >= the bill drops the split.
+          if (nd.billTotal && v >= nd.billTotal) nd.billTotal = null;
         }
         changed = true;
       }
     }
     if (!changed) return false;
+    this.corrections++;
     recomputeAmount(nd);
     await this.proceed(nd);
     return true;
@@ -637,18 +671,23 @@ class VoiceEngine {
     this.cancel();
     this.auto = true;
     this.set({ demoRunning: true });
+    // Start from the seed shop so the spoken totals match the script (Ramesh Kumar 100 + 200 = 300).
+    await resetAll();
+    this.lastParty = null;
+    this.lastLang = null;
     const lines = ["Ramesh Kumar ko 200 udhaar", "10 kg rice sold", "Ramesh ko reminder bhejo", "Aaj ka hisaab"];
     try {
       for (const line of lines) {
         if (!this.state.demoRunning) break;
         this.flow++;
+        this.beginCommand("demo");
         this.set({ transcript: line, draft: null, reminder: null, order: null, phase: "thinking" });
-        await new Promise((r) => setTimeout(r, 500));
+        await new Promise((r) => setTimeout(r, this.demoPauseMs ?? 500));
         await this.handleCommand(line);
         // wait until the flow settles
         const t0 = Date.now();
         while (this.state.phase !== "done" && this.state.phase !== "idle" && Date.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 150));
-        await new Promise((r) => setTimeout(r, this.settings().speakReplies ? 900 : 1800));
+        await new Promise((r) => setTimeout(r, this.demoPauseMs ?? (this.settings().speakReplies ? 900 : 1800)));
       }
     } finally {
       this.auto = false;

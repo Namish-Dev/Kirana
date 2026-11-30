@@ -3,7 +3,7 @@ import { engine } from "../lib/engine";
 import { useEngine, useShop } from "../hooks";
 import { t, type StrKey } from "../i18n";
 import { formatINR } from "../lib/text";
-import { itemsText, type Draft } from "../lib/actions";
+import { billPaid, itemsText, type Draft } from "../lib/actions";
 import type { Intent, Lang } from "../lib/types";
 import { Waveform } from "./Waveform";
 import { LangChips } from "./LangChips";
@@ -48,6 +48,11 @@ export function ConfirmCard({ d, lang }: { d: Draft; lang: Lang }) {
         )}
       </div>
       {items && <div className="mt-2 text-2xl font-bold">{items}</div>}
+      {billPaid(d) > 0 && (
+        <div className="mt-2 text-2xl font-bold">
+          {t("bill", lang)} ₹{formatINR(d.billTotal!)} · {t("paidNow", lang)} ₹{formatINR(billPaid(d))}
+        </div>
+      )}
       {d.isNewCustomer && d.customerName && (
         <div className="mt-2 inline-block rounded-full bg-yellow-300 px-3 py-1 text-lg font-bold text-yellow-950">★ {t("newCustomer", lang)}</div>
       )}
