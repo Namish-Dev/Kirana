@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kirana Voice Khata — Pitch Deck</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  :root {
+    --ink: #1c1a17; --muted: #6b6459; --paper: #fbf8f2; --line: #e6dfd2;
+    --green: #1f5f4a; --green-soft: #e3efe9; --saffron: #e07a1f; --saffron-soft: #fcebd9;
+    --red-soft: #f8e1dc; --red: #a8402c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--paper); }
+  body { font-family: "Segoe UI", "Nirmala UI", system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 13.333in; height: 7.5in; padding: 0.6in 0.85in 0.75in; position: relative; page-break-after: always; overflow: hidden; background: var(--paper); display: flex; flex-direction: column; }
+  .slide:last-child { page-break-after: auto; }
+  .kicker { font-size: 13pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--saffron); margin-bottom: 10px; }
+  h1 { font-size: 40pt; line-height: 1.08; font-weight: 800; letter-spacing: -.01em; }
+  h2 { font-size: 28pt; line-height: 1.12; font-weight: 800; margin-bottom: 20px; max-width: 11in; }
+  h3 { font-size: 15pt; font-weight: 700; margin-bottom: 8px; }
+  p, li { font-size: 13pt; line-height: 1.42; }
+  .muted { color: var(--muted); }
+  ul { list-style: none; }
+  ul li { padding-left: 20px; position: relative; margin-bottom: 7px; }
+  ul li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 8px; border-radius: 2px; background: var(--saffron); }
+  .grid { display: grid; gap: 22px; flex: 1; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  .card.green { background: var(--green-soft); border-color: #bcd8cb; }
+  .card.saffron { background: var(--saffron-soft); border-color: #f2cfa8; }
+  .card.red { background: var(--red-soft); border-color: #eec3b8; }
+  .tag { display: inline-block; font-size: 10.5pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: var(--green); color: #fff; margin-bottom: 12px; }
+  .tag.s { background: var(--saffron); } .tag.g { background: #8a8172; }
+  .foot { position: absolute; left: .85in; right: .85in; bottom: .32in; display: flex; justify-content: space-between; font-size: 10pt; color: var(--muted); }
+  .num { font-weight: 700; }
+  .native { font-family: "Nirmala UI", "Segoe UI", sans-serif; }
+
+  /* title */
+  .title { background: var(--green); color: #fff; justify-content: center; }
+  .title .kicker { color: #f7b36d; }
+  .title h1 { font-size: 58pt; color: #fff; }
+  .title .sub { font-size: 21pt; margin-top: 18px; color: #d9ebe3; max-width: 9.5in; line-height: 1.35; }
+  .title .langs { margin-top: 44px; display: flex; gap: 14px; }
+  .title .langs span { font-size: 16pt; padding: 8px 20px; border: 2px solid rgba(255,255,255,.45); border-radius: 999px; }
+  .mic { position: absolute; right: .9in; top: 50%; transform: translateY(-50%); width: 2.6in; height: 2.6in; border-radius: 50%; background: var(--saffron); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 26px rgba(224,122,31,.22), 0 0 0 56px rgba(224,122,31,.1); }
+
+  /* flow */
+  .flow { display: grid; grid-template-columns: 1fr 40px 1fr 40px 1fr 40px 1fr; align-items: stretch; margin-bottom: 26px; }
+  .flow .arrow { display: flex; align-items: center; justify-content: center; color: var(--saffron); font-size: 26pt; font-weight: 700; }
+  .flow .card { padding: 18px 18px; }
+  .flow .step { font-size: 10.5pt; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+  .quote { font-size: 14pt; font-weight: 600; line-height: 1.35; }
+  .pill { display: inline-block; font-size: 11pt; font-weight: 600; background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 12px; margin: 0 6px 8px 0; }
+
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; font-size: 11.5pt; padding: 6px 12px; border-bottom: 1.5px solid var(--line); vertical-align: top; line-height: 1.35; }
+  th { font-size: 10.5pt; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  td:first-child { font-weight: 700; width: 24%; }
+
+  /* timeline */
+  .timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; flex: 1; position: relative; }
+  .phase { border-radius: 14px; padding: 22px 24px; border: 1.5px solid var(--line); background: #fff; }
+  .phase .when { font-size: 11pt; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .phase h3 { font-size: 19pt; margin: 6px 0 12px; }
+  .phase.hl { background: var(--green); color: #fff; border-color: var(--green); }
+  .phase.hl .when { color: #f7b36d; }
+  .phase.hl li::before { background: #f7b36d; }
+  .phase.hl2 { background: var(--saffron-soft); border-color: #f2cfa8; }
+  .close { background: var(--green); color: #fff; justify-content: center; }
+  .close h2 { color: #fff; font-size: 40pt; }
+  .close p { color: #d9ebe3; font-size: 17pt; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title -->
+<section class="slide title">
+  <div class="kicker">Pitch deck</div>
+  <h1>Kirana Voice Khata</h1>
+  <p class="sub">The shop's udhaar (credit) book and stock register, run entirely by speaking — no typing, no English required.</p>
+  <div class="langs"><span class="native">తెలుగు</span><span class="native">हिंदी</span><span>English</span><span>…and mixes of all three</span></div>
+  <div class="mic">
+    <svg width="110" height="110" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+  </div>
+</section>
+
+<!-- 2. Problem -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>Neighbourhood kirana shops still run credit on paper — and it leaks money every day</h2>
+  <div class="grid g2">
+    <div class="card red">
+      <h3>The paper khata</h3>
+      <ul>
+        <li>Udhaar is scribbled in a notebook between customers, often hours later or not at all.</li>
+        <li>Dues are forgotten, totals are added up by hand, and disputes ("I already paid you!") have no record to settle them.</li>
+        <li>Asking a customer for money is awkward, so reminders rarely happen.</li>
+        <li>Stock is tracked by eye — the shop finds out rice or dal is low when a customer asks for it.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Why existing apps don't stick</h3>
+      <ul>
+        <li><b>Typing doesn't fit the counter.</b> Hands are full, there's a queue, and every entry takes several taps.</li>
+        <li><b>Forms assume English or one language.</b> Shopkeepers speak in a Telugu–Hindi–English mix: <i>"Lakshmi ki rendu vandalu baki."</i></li>
+        <li><b>Menus and fields are a barrier</b> for owners who are comfortable with WhatsApp but not with data entry.</li>
+        <li><b>Month-end GST work</b> means re-copying the notebook for the accountant.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Kirana Voice Khata</span><span class="num">2</span></div>
+</section>
+
+<!-- 3. Solution -->
+<section class="slide">
+  <div class="kicker">The solution</div>
+  <h2>Say it the way you'd say it to a person. The app writes it down.</h2>
+  <div class="flow">
+    <div class="card"><div class="step">1 · Speak</div><div class="quote">"Lakshmi ki 200 baaki"</div><p class="muted" style="font-size:11.5pt;margin-top:6px">Tap the big mic, or hold Space.</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><div class="step">2 · Understand</div><div class="quote">Lakshmi | Credit | ₹200</div><p class="muted" style="font-size:11.5pt;margin-top:6px">Names, amounts, items and units in any of the three languages.</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><div class="step">3 · Confirm</div><div class="quote">"Lakshmi ki 200 rupayalu baki, correct aa?" — "Avunu"</div></div>
+    <div class="arrow">→</div>
+    <div class="card green"><div class="step">4 · Saved</div><div class="quote">"Motham baki 500."</div><p class="muted" style="font-size:11.5pt;margin-top:6px">Balance and stock update instantly.</p></div>
+  </div>
+  <div class="grid g3" style="flex:0">
+    <div>
+      <h3>Every daily job, by voice</h3>
+      <span class="pill">Give credit</span><span class="pill">Record payment</span><span class="pill">"Paid all dues"</span><span class="pill">Cash sale</span><span class="pill">Stock arrived</span><span class="pill">Stock check</span><span class="pill">Who owes me?</span><span class="pill">Today's hisaab</span><span class="pill">Undo</span>
+    </div>
+    <div>
+      <h3>Customers never install anything</h3>
+      <p>One voice command sends a polite WhatsApp reminder with the shop's UPI payment link already filled in.</p>
+    </div>
+    <div>
+      <h3>Accountant-ready</h3>
+      <p>Invoice numbers, HSN codes and a month-end GST CSV (CGST/SGST split) come straight from the spoken entries.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Kirana Voice Khata</span><span class="num">3</span></div>
+</section>
+
+<!-- 4. Users -->
+<section class="slide">
+  <div class="kicker">Our users</div>
+  <h2>Built for the person behind the counter — and the two people around them</h2>
+  <div class="grid g3">
+    <div class="card green">
+      <span class="tag">Primary</span>
+      <h3>The shopkeeper</h3>
+      <ul>
+        <li>Owner or family member running a small neighbourhood grocery.</li>
+        <li>Speaks Telugu and/or Hindi, mixes in English words and numbers.</li>
+        <li>Uses an Android phone daily for WhatsApp and UPI, but not for data entry.</li>
+        <li>Gives credit to regular customers every day and needs to know who owes what.</li>
+      </ul>
+    </div>
+    <div class="card saffron">
+      <span class="tag s">Secondary</span>
+      <h3>The customer</h3>
+      <ul>
+        <li>Regular households who buy on credit.</li>
+        <li>Never opens the app — receives a WhatsApp message with the amount due and a one-tap UPI link.</li>
+        <li>Gets a clear, shared record instead of a disputed notebook page.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="tag g">Secondary</span>
+      <h3>The accountant</h3>
+      <ul>
+        <li>Prepares the shop's GST filing.</li>
+        <li>Receives a ready CSV each month: invoice, date, item, HSN, quantity, taxable value, CGST, SGST, total.</li>
+        <li>No more re-typing from paper.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:14px;font-size:12pt">Design rules that follow from this user: one huge mic button, big type, spoken replies under 15 words, and nothing saved without a spoken or tapped "yes".</p>
+  <div class="foot"><span>Kirana Voice Khata</span><span class="num">4</span></div>
+</section>
+
+<!-- 5. Trust -->
+<section class="slide">
+  <div class="kicker">Why shopkeepers can trust it</div>
+  <h2>Voice is only useful if it never writes the wrong number</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Safeguards built in</h3>
+      <ul>
+        <li><b>Confirm before save.</b> Every entry is read back; "nahi, 250" corrects it by voice.</li>
+        <li><b>Big amounts asked twice</b> — anything above ₹5,000 or 4× the customer's usual.</li>
+        <li><b>Ambiguous names resolved:</b> "Ramesh Kumar or Ramesh Naidu?"</li>
+        <li><b>Undo</b> the last entry by voice; entries are marked deleted, never erased.</li>
+        <li><b>Learns the shop's words</b> — a corrected name or item becomes an alias.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Works in a real shop</h3>
+      <ul>
+        <li>Speech in Telugu, Hindi, English and mixes, in Roman or native script.</li>
+        <li>Number words in all three: "do sau", "rendu vandalu", "two hundred", "dedh sau".</li>
+        <li>Local units: kilo, seru, litre, packet, dozen.</li>
+        <li>Push-to-talk mode for loud shops; noise suppression on the mic.</li>
+        <li>Data stays on the shop's phone and keeps working offline; a type-in box is always there as a fallback.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Kirana Voice Khata</span><span class="num">5</span></div>
+</section>
+
+<!-- 6. Dependencies -->
+<section class="slide">
+  <div class="kicker">What it depends on</div>
+  <h2>Mostly free, built-in platform pieces — each with a known limit we plan around</h2>
+  <table>
+    <tr><th>Dependency</th><th>What we use it for</th><th>Limit today → how we handle it</th></tr>
+    <tr><td>Chrome Web Speech API</td><td>Speech-to-text in te-IN, hi-IN, en-IN</td><td>Needs Chrome/Edge and, on most phones, internet. Listens in one language at a time → language chips under the mic; text box fallback.</td></tr>
+    <tr><td>Device text-to-speech</td><td>Spoken confirmations and answers</td><td>Many phones lack a Telugu voice → falls back to an Indian-English voice reading Roman Telugu.</td></tr>
+    <tr><td>WhatsApp (wa.me links)</td><td>Payment reminders and supplier orders</td><td>Needs customers' real numbers entered once in Settings.</td></tr>
+    <tr><td>UPI deep links</td><td>One-tap payment in every reminder</td><td>Needs the shop's UPI ID in Settings.</td></tr>
+    <tr><td>On-device storage (IndexedDB)</td><td>The ledger, stock and settings</td><td>Lives on one phone; clearing browser data erases it → backup and sync are on the roadmap.</td></tr>
+    <tr><td>Claude API (optional)</td><td>Smarter understanding of unusual sentences</td><td>Off by default — the built-in parser works offline. Key must move to a server before production.</td></tr>
+    <tr><td>HTTPS hosting (Vercel / Netlify)</td><td>Serving the installable web app</td><td>Browsers only allow the mic on HTTPS; free tiers are enough for the pilot.</td></tr>
+  </table>
+  <div class="foot"><span>Kirana Voice Khata</span><span class="num">6</span></div>
+</section>
+
+<!-- 7. Launch plan -->
+<section class="slide">
+  <div class="kicker">Launch plan</div>
+  <h2>Prove it in real shops, then go native on Android and add more languages</h2>
+  <div class="timeline">
+    <div class="phase hl">
+      <div class="when">Phase 1 · Now</div>
+      <h3>Web app pilot</h3>
+      <ul>
+        <li>Installable web app (PWA) on Chrome for Android — already built and working.</li>
+        <li>Pilot with a small group of Telugu- and Hindi-speaking shops in one neighbourhood.</li>
+        <li>Sit at the counter: log which sentences fail and tune the vocabulary.</li>
+        <li>Track entries per day, voice vs. typed share, corrections, and reminders sent.</li>
+      </ul>
+    </div>
+    <div class="phase hl2">
+      <div class="when">Phase 2 · Next</div>
+      <h3>Android app</h3>
+      <ul>
+        <li>The web app will later be released as a <b>native Android app</b> on the Play Store.</li>
+        <li>Native speech recognition, including offline recognition where the phone supports it.</li>
+        <li>Cloud backup and sync, so a lost phone doesn't mean a lost khata.</li>
+        <li>Scheduled reminders and low-stock alerts as notifications.</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <div class="when">Phase 3 · Then</div>
+      <h3>Full multilingual support</h3>
+      <ul>
+        <li>The Android app will ship with <b>multilingual support</b> beyond today's Telugu, Hindi and English.</li>
+        <li>Next languages chosen by pilot demand — e.g. Tamil, Kannada, Marathi, Bengali.</li>
+        <li>Listening across languages in one sentence, without picking a language first.</li>
+        <li>Telugu and other voices for spoken replies on every phone.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Kirana Voice Khata</span><span class="num">7</span></div>
+</section>
+
+<!-- 8. Close -->
+<section class="slide close">
+  <div class="kicker" style="color:#f7b36d">Next steps</div>
+  <h2>The khata every shop already keeps — now it listens.</h2>
+  <div class="grid g3" style="flex:0;margin-top:20px">
+    <div><h3 style="color:#fff">1 · Pilot shops</h3><p>Onboard the first shops and run the web app at their counters.</p></div>
+    <div><h3 style="color:#fff">2 · Android build</h3><p>Turn the proven web app into a Play Store app with backup and sync.</p></div>
+    <div><h3 style="color:#fff">3 · More languages</h3><p>Expand multilingual support, language by language, from pilot demand.</p></div>
+  </div>
+</section>
+
+</body>
+</html>
