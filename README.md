@@ -10,7 +10,20 @@ A voice-first, mobile-first web app (installable PWA) for a kirana shopkeeper to
 - Everything is stored in **IndexedDB** on the phone and works **offline**, from the first visit (the service worker caches the app and its bundles at install).
 - **Impact is measured, not claimed:** Reports shows the share of entries made by voice, median time to save, how often a correction was needed, reminders sent, and money collected within 7 days of a reminder.
 
-## 30-second judge quickstart
+## How a correction works
+
+```mermaid
+flowchart TD
+  A[Spoken entry] --> B[Parse customer, amount and action]
+  B --> C[Review draft]
+  C -->|Correction| B
+  C -->|Confirmed| D[Save in IndexedDB]
+  C -->|Cancelled or unclear after retry| E[Discard draft]
+```
+
+Try changing ₹200 to ₹250 before confirming. Check the ledger for a single ₹250 entry. [The voice state machine](src/lib/engine.ts) handles the conversation and [its tests](src/lib/engine.test.ts) cover the flow.
+
+## Quick start
 
 **Live app:** `<add deployed link here>` (open in Chrome; allow the microphone)
 
